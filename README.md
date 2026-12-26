@@ -23,7 +23,8 @@ exactly the same digest-checked path as every other artifact in its catalog.
 1. **LGPL-2.1-or-later source availability.** MasterTask distributes these binaries publicly. The LGPL asks
    that the corresponding source and *"the scripts used to control compilation and installation"* be
    available. FFmpeg's source is upstream and public; the build recipe is
-   [`.github/workflows/ffmpeg.yml`](.github/workflows/ffmpeg.yml), here.
+   [`ffmpeg.sh`](ffmpeg.sh) for macOS and Linux and [`.github/workflows/ffmpeg.yml`](.github/workflows/ffmpeg.yml)
+   for Windows, here.
 2. **No credential in the publish path.** MasterTask's catalog builder fetches every artifact from a public
    upstream — llama.cpp, whisper.cpp, Hugging Face, Chrome for Testing. ffmpeg was the single exception, and
    that one exception is why a GitHub token had to exist at all. A token expires; a public release does not.
@@ -37,12 +38,25 @@ native decoders remains, which is what video *ingest* needs.
 
 | Platform | Built | Note |
 |---|---|---|
-| macOS arm64 · x64 | ✅ | x64 is cross-built on Apple Silicon — Intel runners queue for hours |
-| Linux x64 · arm64 | ✅ | |
+| macOS arm64 · x64 | ✅ | [`ffmpeg.sh`](ffmpeg.sh) since `-r6`; x64 is cross-built on Apple Silicon. macOS 12 or newer |
+| Linux x64 · arm64 | ✅ | [`ffmpeg.sh`](ffmpeg.sh) since `-r6`: one static file, for any Linux. It holds musl (MIT), OpenSSL 3 (Apache-2.0) and zlib, unmodified; their licence texts are in the `LICENSE-linux-*.txt` beside it |
 | Windows x64 | ✅ | cross-compiled from Linux with mingw-w64, as BtbN does |
 | Windows arm64 | ✅ | cross-compiled with **llvm-mingw** (pinned `20260826`), which carries the `aarch64-w64-mingw32` target Ubuntu's mingw-w64 does not. Feasible only because Windows brings its own TLS (schannel) — every other cross target would need a crypto library built for the target |
 
+### `-r6`: macOS and Linux need nothing installed
+
+Up to `-r5` the workflow built all six. Its macOS arm64 program needed Homebrew's X11 libraries, and its Linux programs
+needed a recent glibc and OpenSSL 3 as separate packages, so they did not start on a plain Mac, on Debian 12 or on Red
+Hat 9. [`ffmpeg.sh`](ffmpeg.sh) builds those four without such needs, and with everything MasterTask asks of ffmpeg; the source is ffmpeg.org's
+own `ffmpeg-7.1.1.tar.xz`, whose SHA-256 the script checks. The two Windows programs are `-r5`'s, byte for byte.
+
+```sh
+sh ffmpeg.sh linux-x64 ffmpeg-7.1.1.tar.xz ./ffmpeg-linux-x64
+```
+
 ### How a build is run
+
+The Windows programs (do not publish this workflow's macOS and Linux ones: see `-r6` above):
 
 Actions → **ffmpeg (all platforms, LGPL)** → Run workflow → enter the FFmpeg tag (e.g. `n7.1.1`).
 It creates a release tagged `ffmpeg-<version>-lgpl` carrying one asset per platform. GitHub publishes a
